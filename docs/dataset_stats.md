@@ -57,9 +57,40 @@ Declared type (rows) against triage label (columns):
 
 Overall agreement on rows whose declared type maps to a class: 7,593 of 10,434 (72.8%).
 
-Observations (inference, not verified by reading issues): maintainers often label bug- or feature-shaped issues as `*question`; 89% of `question` rows with a declared type declared Bug or Feature Request.
+## Time-based split (fixed 2026-10-22, ml/data/split_dataset.py)
 
-## Not yet measured
+Sorted by (created_at, number); oldest 70% train, next 15% val, newest 15% test.
 
-- Date range of the kept issues and split dates: [X]
-- Size of `data/raw` on disk: [X] MB
+| Split | Rows | Oldest | Newest | bug | feature | question |
+|---|---|---|---|---|---|---|
+| train | 57,910 | 2015-11-13 | 2023-11-16 | 30,715 (53.0%) | 21,397 (36.9%) | 5,798 (10.0%) |
+| val | 12,409 | 2023-11-16 | 2025-08-23 | 7,311 (58.9%) | 4,045 (32.6%) | 1,053 (8.5%) |
+| test | 12,410 | 2025-08-23 | 2026-10-21 | 8,718 (70.2%) | 3,401 (27.4%) | 291 (2.3%) |
+
+The label mix drifts over time: question falls from 10.0% to 2.3%. Cause not yet investigated.
+
+## Model A results (TF-IDF 1-2 grams, min_df=5, sublinear_tf, logistic regression)
+
+Settings chosen on val only: class_weight=None, C=2.0 (val macro-F1 is flat from C=1.75 to 3.0).
+Template "stripped" means only the Type line and HTML comments were removed.
+
+| Model | Split | macro-F1 | bug F1 | feature F1 | question F1 | question precision / recall |
+|---|---|---|---|---|---|---|
+| Dummy (always bug) | val | 0.247 | | | | 0.000 / 0.000 |
+| Model A, template kept | val | 0.780 | | | | 0.763 / 0.571 |
+| Model A, stripped | val | 0.777 | 0.880 | 0.799 | 0.653 | 0.760 / 0.572 |
+| Dummy (always bug) | test | 0.275 | | | | 0.000 / 0.000 |
+| Model A, template kept | test | 0.716 | 0.902 | 0.776 | 0.471 | 0.479 / 0.464 |
+| Model A, stripped | test | 0.712 | 0.902 | 0.776 | 0.457 | 0.454 / 0.460 |
+
+Test was scored once (2026-10-23, ml/baseline/score_test.py). It is spent for Model A.
+
+Val sweep (stripped text), macro-F1 by C:
+- class_weight=balanced: 0.743 (C=0.3), 0.759 (1.0), 0.766 (2.0), 0.767 (3.0), 0.765 (5.0), 0.764 (7.5)
+- class_weight=None: 0.747 (C=0.3), 0.772 (1.0), 0.777 (2.0), 0.776 (3.0), 0.772 (5.0), 0.771 (7.5)
+
+Notes for reading these numbers:
+- The test question score rests on 291 issues, so it is noisy (recall standard error about 0.03).
+- The drop from val to test is almost entirely the question class (F1 0.653 -> 0.457); bug and feature barely moved.
+- Top words match intuition (bug: broken, fails, repro; feature: allow, add, should; question: how to, can, is there). "testing" and "insiders" are VS Code specific.
+
