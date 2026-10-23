@@ -11,7 +11,7 @@ def build_texts(rows, strip_template):
     return [clean_text(r["title"], r["body"], strip_template=strip_template) for r in rows]
 
 
-def build_model():
+def build_model(C=1.0, class_weight="balanced"):
     return Pipeline([
         ("tfidf", TfidfVectorizer(
             ngram_range=(1, 2),   
@@ -19,8 +19,8 @@ def build_model():
             sublinear_tf=True,  
         )),
         ("clf", LogisticRegression(
-            C=1.0,                    
-            class_weight="balanced",  
+            C=C,                    
+            class_weight=class_weight,  
             max_iter=1000,             
         )),
     ])
