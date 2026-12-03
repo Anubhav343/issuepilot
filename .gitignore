@@ -8,3 +8,4 @@ mlflow.db
 mlruns/
 /artifacts/
 .vscode/
+/issuepilot-data/

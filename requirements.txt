@@ -2,5 +2,8 @@ requests
 python-dotenv
 pandas
 scikit-learn
-mlflow
+mlflow==3.17.1
 pytest
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0+cu128
+transformers==5.20.2
