@@ -1,4 +1,3 @@
-"""Print the logged test metrics for Model A and Model B side by side."""
 import mlflow
 
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
