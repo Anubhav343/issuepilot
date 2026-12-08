@@ -29,3 +29,16 @@ def clean_text(title, body, strip_template=False):
     text = CODE_FENCE.sub(" codeblock ", text)
     text = URL.sub(" url ", text)
     return WHITESPACE.sub(" ", text.lower()).strip()
+
+
+DETAILS_BLOCK = re.compile(r"<details>.*?</details>", re.DOTALL | re.IGNORECASE)
+
+
+def embedding_text(title, body, strip_template=False):
+    text = normalize_newlines(f"{title or ''}\n{body or ''}")
+    if strip_template:
+        text = TYPE_LINE.sub(" ", text)
+        text = HTML_COMMENT.sub(" ", text)
+        text = DETAILS_BLOCK.sub(" ", text)
+    text = URL.sub(" url ", text)
+    return WHITESPACE.sub(" ", text).strip()
