@@ -94,3 +94,59 @@ Notes for reading these numbers:
 - The drop from val to test is almost entirely the question class (F1 0.653 -> 0.457); bug and feature barely moved.
 - Top words match intuition (bug: broken, fails, repro; feature: allow, add, should; question: how to, can, is there). "testing" and "insiders" are VS Code specific.
 
+## Phase 3: duplicate retrieval (2026-12-08)
+
+Produced with `ml/retrieval/*` (see docs/decisions/0003-phase3-retrieval.md). Nothing newer than 2026-10-21T04:32:34Z.
+
+### Duplicate ground truth
+
+| Step | Count |
+| --- | --- |
+| `*duplicate` issues with no readable pointer to an original (not used) | 14,382 |
+| Originals fetched because they were not in the pool (ok) | 2,140 |
+| Fetched numbers dropped: pull request / gone / other repo | 15 / 11 / 4 |
+| Links lost to originals that could not be used | 48 (was 4,005 before fetching) |
+| Duplicate queries | 15,694 |
+
+| Split | Duplicate queries | Non-duplicate issues |
+| --- | --- | --- |
+| train | 12,252 | |
+| val | 2,016 | 11,406 |
+| test | 1,426 | 11,748 |
+
+Split by the query's own date using the labeled set's 70/15/15 boundaries. A query's correct answers are all older members of its duplicate chain.
+
+### Retrieval on val (bge-small-en-v1.5, template stripped), percent at rank 1 / 5 / 20 / 50
+
+| Measure | R@1 | R@5 | R@20 | R@50 |
+| --- | --- | --- | --- | --- |
+| Cluster | 38.8 | 58.1 | 69.7 | 76.5 |
+| Strict (named original only) | 24.8 | 40.7 | 53.4 | 61.2 |
+| Per cluster | 39.0 | 55.9 | 67.2 | 73.8 |
+| Cluster, after pretrained cross-encoder on top 20 (dropped) | 33.8 | 54.1 | 69.7 | 76.5 |
+
+### Flag precision and recall (top-1 correct and score at or above the threshold)
+
+Val, guards on:
+
+| Threshold | Flags | Measured precision | Recall |
+| --- | --- | --- | --- |
+| 0.90 | 1,141 | 39.2% | 22.2% |
+| 0.93 | 557 | 58.5% | 16.2% |
+| 0.95 | 435 | 70.1% | 15.1% |
+| 0.97 | 346 | 74.6% | 12.8% |
+| 0.99 | 261 | 86.2% | 11.2% |
+
+Val, guards off, at 0.95: 473 flags, 68.9%, 16.2%. Test, guards on, threshold 0.95 chosen on val and scored once: 512 flags, 54.5%, 19.6%; top-1 correct for 44.4% of the 1,426 duplicate queries.
+
+Measured precision is a floor: many real repeats were never labeled `*duplicate`. Hand audit of val flags (25 pairs per band, one reader, after the guards), share that are real duplicates:
+
+| Score band | Flags in val | Real duplicates in sample |
+| --- | --- | --- |
+| 0.90 to 0.95 | 734 | about 67% |
+| 0.95 to 0.98 | 144 | about 92% |
+| 0.98 to 0.99 | 45 | about 96% |
+| 0.99 and up | 284 | about 95% |
+
+The flag counts in the audit table are before the guards. The audit has not been repeated on test.
+
