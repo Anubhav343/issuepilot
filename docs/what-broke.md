@@ -25,3 +25,8 @@ decision 0002), and a cleaned-input B is a follow-up
 
 **A pretrained reranker made ranking worse (2026-12-08).** Expected the cross-encoder to lift R@1, given 37.7 points of headroom between R@1 and R@50. On val it lowered cluster R@1 from 38.8 to 33.8. The model was trained on web search queries and passages, not on issue pairs. Lesson: headroom is a ceiling, not a forecast; try the cheap version before building the expensive one.
 
+
+## Phase 4
+
+
+
