@@ -28,5 +28,11 @@ decision 0002), and a cleaned-input B is a follow-up
 
 ## Phase 4
 
+**The filtered index search returned too few rows (2026-12-11).** Expected the HNSW index to give the same top 20 as exact search under the repo and date filter. At `ef_search` 40, 48.3% of searches returned fewer than 20 rows and recall was 0.769; at 200, 5.7% were still short. The index picks its candidates first and the filter removes some afterwards. Fix: `hnsw.iterative_scan = relaxed_order` in `find_similar`, which gave full results and recall 0.980 to 0.992. Lesson: measure the query the product runs, not a plain nearest-neighbour search.
+
+**The SQL search scored 2.7 points below Phase 3 (2026-12-11).** Exact SQL gave cluster R@1 36.1 against 38.8 from the NumPy search. The SQL rule for "older" used `created_at` alone, and GitHub times have one-second resolution, so issues made in the same second were never candidates for each other. Fix: compare `(created_at, number)`, the order Phase 3 used; exact SQL then matched Phase 3 (38.8). Lesson: check a new implementation against the stored results of the old one before trusting it.
+
+**The index was far slower than exact search for the oldest issues (2026-12-11).** For one of the oldest issues (#946), the filtered index search took 2,437 ms against 19 ms exact, because the iterative scan walked past 2,239 newer neighbours. Across ages the index was slower only for the oldest 1% of the history. Not fixed: the bot searches for new issues, and historical batch jobs should use exact search (decision 0005).
+
 
 

@@ -1,3 +1,5 @@
+"""Tests for embedding_text: case, title order, code blocks, URLs and optional template stripping."""
+
 from ml.data.text import clean_text, embedding_text
 
 REPORTER_BODY = (

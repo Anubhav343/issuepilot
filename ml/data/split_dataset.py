@@ -1,17 +1,21 @@
+"""Splits issues_labeled.jsonl by creation time into train, val and test (70/15/15) and writes three files.
+The split is fixed once: it refuses to overwrite existing files, and asserts no time overlap between splits.
+"""
+
 import json
-from collections import Counter 
-from pathlib import Path         
+from collections import Counter
+from pathlib import Path
 
 PROCESSED = Path("data/processed")
 SOURCE = PROCESSED / "issues_labeled.jsonl"
 
 TRAIN_FRAC = 0.70
-VAL_FRAC = 0.15         
+VAL_FRAC = 0.15
 
 
 def read_rows(path):
     with open(path, "r", encoding="utf-8") as f:
-        return [json.loads(line) for line in f]  
+        return [json.loads(line) for line in f]
 
 
 def write_rows(path, rows):
@@ -21,15 +25,15 @@ def write_rows(path, rows):
 
 
 def split_by_time(rows):
-    ordered = sorted(rows, key=lambda r: (r["created_at"], r["number"]))
+    ordered = sorted(rows, key=lambda r: (r["created_at"], r["number"]))  # number breaks same-second ties
 
     n = len(ordered)
-    n_train = int(n * TRAIN_FRAC)  
+    n_train = int(n * TRAIN_FRAC)
     n_val = int(n * VAL_FRAC)
 
-    train = ordered[:n_train]              
-    val = ordered[n_train:n_train + n_val]    
-    test = ordered[n_train + n_val:]     
+    train = ordered[:n_train]
+    val = ordered[n_train:n_train + n_val]
+    test = ordered[n_train + n_val:]
     return train, val, test
 
 

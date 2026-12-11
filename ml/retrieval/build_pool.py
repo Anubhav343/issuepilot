@@ -1,3 +1,7 @@
+"""Merges labeled issues, *duplicate issues and fetched originals into one retrieval pool, pool.jsonl, sorted by (created_at, number).
+Raises if any issue postdates the data cutoff; a row-count assertion catches rows lost or invented in the merge.
+"""
+
 import json
 from collections import Counter
 from pathlib import Path

@@ -1,3 +1,7 @@
+"""Rule-based vetoes that turn a duplicate flag into a non-flag: uninformative issues and mismatched error signatures.
+A vetoed score becomes -1.0, so it falls below any threshold; the rules read only the two issues' own text.
+"""
+
 import re
 from collections import Counter
 

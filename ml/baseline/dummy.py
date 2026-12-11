@@ -1,6 +1,10 @@
+"""Scores a majority-class baseline on the validation split: train labels in, macro-F1 report out.
+The majority label comes from train only, so val never influences the baseline.
+"""
+
 from collections import Counter
 
-from ml.data.split_dataset import PROCESSED, read_rows 
+from ml.data.split_dataset import PROCESSED, read_rows
 from ml.eval.metrics import evaluate
 
 

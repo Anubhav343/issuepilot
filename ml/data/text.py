@@ -1,3 +1,7 @@
+"""Text cleaning for issues: clean_text feeds the classifiers, embedding_text feeds the retrieval model.
+strip_template removes only the Type line and HTML comments (and details blocks for embeddings); case is kept for embeddings.
+"""
+
 import re
 
 TYPE_LINE = re.compile(

@@ -1,3 +1,6 @@
+"""Connects to the development and test databases and prints database name and server version.
+The password is masked in the printed URL; a connection error means the compose stack is down or the URL is wrong.
+"""
 
 from sqlalchemy import create_engine, make_url, text
 
