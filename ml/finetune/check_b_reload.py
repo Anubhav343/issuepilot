@@ -1,3 +1,7 @@
+"""Reloads Model B's best checkpoint and re-scores val to confirm it reproduces the recorded macro-F1.
+Also asserts the prediction path tokenizes text exactly as training did, and that probabilities sum to 1.
+"""
+
 import json
 from pathlib import Path
 
@@ -9,7 +13,7 @@ from ml.eval.metrics import LABELS
 from ml.finetune.data import IssueDataset, load_jsonl
 from ml.finetune.predict import MAX_LENGTH, encode, load_b, predict_proba_b
 
-RUN = Path("artifacts/run1_b16_len512") 
+RUN = Path("artifacts/run1_b16_len512")
 
 
 def main():

@@ -1,3 +1,5 @@
+"""Tests for the toy training loop: data shapes, starting loss, autograd numbers, learning and reproducibility."""
+
 import math
 
 import torch
@@ -31,9 +33,9 @@ def test_zero_weights_give_loss_ln3():
 
 def test_autograd_demo_matches_the_hand_calculation():
     out = autograd_demo()
-    assert out["first"] == -4.0          
+    assert out["first"] == -4.0
     assert out["accumulated"] == -8.0
-    assert out["cleared"] == -4.0        
+    assert out["cleared"] == -4.0
     assert math.isclose(out["after_step"], 3.4, rel_tol=1e-6)
 
 
@@ -57,7 +59,7 @@ def test_model_generalises_to_unseen_points():
 
 
 def test_overfit_one_tiny_batch():
-    X, y = make_toy_data(n_per_class=6, spread=0.1)   
+    X, y = make_toy_data(n_per_class=6, spread=0.1)
     torch.manual_seed(0)
     history = train(nn.Linear(2, 3), X, y, lr=0.5, epochs=200, batch_size=18)
     assert history[-1] < 0.05

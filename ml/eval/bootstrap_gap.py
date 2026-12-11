@@ -1,3 +1,7 @@
+"""Paired bootstrap of the macro-F1 gap between Model B and Model A on the saved test predictions.
+B becomes champion only if the whole 95% interval for B minus A is above zero; a tie keeps A.
+"""
+
 from pathlib import Path
 
 import numpy as np
@@ -5,9 +9,9 @@ import numpy as np
 from ml.eval.metrics import LABELS
 
 N_RESAMPLES = 10_000
-INTERVAL = 95          # percent
+INTERVAL = 95  # percent
 SEED = 42
-BATCH = 500           
+BATCH = 500  # resamples per batch, to bound memory
 PREDICTIONS = Path("artifacts/test_predictions.npz")
 
 
@@ -39,14 +43,14 @@ def paired_bootstrap(y_true, pred_a, pred_b, n_resamples=N_RESAMPLES, seed=SEED,
     gaps, done = [], 0
     while done < n_resamples:
         size = min(BATCH, n_resamples - done)
-        idx = rng.integers(0, n, size=(size, n))   
+        idx = rng.integers(0, n, size=(size, n))  # one resample drives both models, so the gap is paired
         gaps.append(_macro_f1(masks_b, idx) - _macro_f1(masks_a, idx))
         done += size
     gaps = np.concatenate(gaps)
 
     tail = (100 - interval) / 2
     low, high = np.percentile(gaps, [tail, 100 - tail])
-    everything = np.arange(n)[None, :]             
+    everything = np.arange(n)[None, :]  # all rows once, in order: the observed F1
     f1_a = float(_macro_f1(masks_a, everything)[0])
     f1_b = float(_macro_f1(masks_b, everything)[0])
     return {

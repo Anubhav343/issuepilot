@@ -1,8 +1,10 @@
-from ml.data.labels import LABEL_MAP, map_labels   
+"""Tests for map_labels: one class kept, mixed or unknown labels dropped."""
+
+from ml.data.labels import LABEL_MAP, map_labels
 
 
-def test_single_label_is_kept():                    
-    assert map_labels(["bug", "verified"], LABEL_MAP) == "bug"   
+def test_single_label_is_kept():
+    assert map_labels(["bug", "verified"], LABEL_MAP) == "bug"
 
 
 def test_two_labels_same_class_is_kept():

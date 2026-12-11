@@ -1,7 +1,7 @@
+"""Lists the highest-scoring wrong duplicate flags on val into data/false_flags.txt, to read by hand.
+Covers non-duplicates that got a match and duplicates whose top-1 is wrong; val only.
 """
-Run from D:\\issuepilot with:  python -m ml.retrieval.false_flags --run bge-stripped
-Writes data/false_flags.txt: the highest-scoring wrong flags, to read by hand.
-"""
+
 import argparse
 from pathlib import Path
 

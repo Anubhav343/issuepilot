@@ -1,3 +1,5 @@
+"""Tests for require_env and the database URL helpers."""
+
 import pytest
 
 from services.common import config

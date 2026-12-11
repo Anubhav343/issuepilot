@@ -1,3 +1,5 @@
+"""Tests for the fine-tuning loop on a tiny DistilBERT: starting loss, learning, early stopping, checkpoints and accumulation."""
+
 import json
 import math
 
@@ -18,7 +20,6 @@ def tiny_model(seed=0):
 
 
 def easy_items(n_per_class=30, seed=0):
-    """Class c always has token 10+c in position 1, so it is trivially learnable."""
     g = torch.Generator().manual_seed(seed)
     items = []
     for c in range(3):
@@ -51,10 +52,10 @@ def test_training_learns_easy_task(tmp_path):
 
 def test_early_stopping(tmp_path):
     items = easy_items()
-    cfg = Config(lr=0.0, epochs=10, patience=2)    
+    cfg = Config(lr=0.0, epochs=10, patience=2)
     hist, _ = train(tiny_model(), loader(items, True), loader(items), cfg,
                     torch.device("cpu"), tmp_path)
-    assert len(hist) == 3                          
+    assert len(hist) == 3
 
 
 def test_metrics_file_and_checkpoint_roundtrip(tmp_path):
@@ -79,8 +80,8 @@ def test_save_and_reload_same_logits(tmp_path):
 
 
 def test_accumulation_matches_big_batch(tmp_path):
-    items = easy_items()              
-    items = items[:80]                       
+    items = easy_items()
+    items = items[:80]
     cpu = torch.device("cpu")
     a, b = tiny_model(), tiny_model()
     train(a, loader(items, batch_size=16), loader(items), Config(lr=1e-3, epochs=1, accum_steps=1),

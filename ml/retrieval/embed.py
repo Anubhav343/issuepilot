@@ -1,15 +1,7 @@
+"""Embeds the issue pool with a sentence-transformer: pool.jsonl in, unit-length vectors.npy, numbers.npy and meta.json out.
+Vectors are normalized so dot product equals cosine similarity; output goes to data/embeddings/<model>[-stripped]/.
 """
-Run from D:\\issuepilot, for example:
-    python -m ml.retrieval.embed --model minilm --limit 200      (quick smoke test)
-    python -m ml.retrieval.embed --model minilm                  (full pool)
-    python -m ml.retrieval.embed --model minilm --strip-template (same, boilerplate removed)
-    python -m ml.retrieval.embed --model bge
 
-Output folder: data/embeddings/<model>[-stripped]/
-    vectors.npy   float32, shape (n_issues, dim), every row has length 1
-    numbers.npy   issue number of each row, same order as vectors.npy
-    meta.json     model id, max_seq_length, dim, strip_template, library versions
-"""
 import argparse
 import json
 import random

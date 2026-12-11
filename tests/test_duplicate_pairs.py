@@ -1,3 +1,5 @@
+"""Tests for extract_original on real maintainer comment forms, hedges, bots, other repos and conflicts."""
+
 import pytest
 
 from ml.retrieval.duplicate_pairs import extract_original

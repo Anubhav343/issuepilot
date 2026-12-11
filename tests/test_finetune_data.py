@@ -1,3 +1,5 @@
+"""Tests for the fine-tuning dataset: label ids, truncation, padding in the collate function and JSONL loading."""
+
 import torch
 
 from ml.finetune.data import IssueDataset, load_jsonl, make_collate
@@ -24,7 +26,7 @@ RECORDS = [
 def test_labels_and_length():
     ds = IssueDataset(RECORDS, StubTokenizer(), max_length=16)
     assert len(ds) == 3
-    assert ds.labels == [0, 2, 1]         
+    assert ds.labels == [0, 2, 1]
 
 
 def test_truncation_respected():
@@ -35,7 +37,7 @@ def test_truncation_respected():
 def test_collate_pads_to_longest_in_batch():
     ds = IssueDataset(RECORDS, StubTokenizer(), max_length=16)
     batch = make_collate(0)([ds[0], ds[1]])
-    assert batch["input_ids"].shape == (2, 8)    
+    assert batch["input_ids"].shape == (2, 8)
     assert batch["attention_mask"][1].tolist() == [1, 1, 1, 1, 0, 0, 0, 0]
     assert batch["input_ids"][1, 4:].eq(0).all()
     assert batch["labels"].tolist() == [0, 2]
