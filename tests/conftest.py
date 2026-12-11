@@ -1,3 +1,6 @@
+"""Shared fixtures: a migrated test database built through Alembic, and a per-test session that rolls back.
+The test database name must end in _test; the public schema is dropped and rebuilt once per session.
+"""
 
 from pathlib import Path
 
@@ -27,12 +30,10 @@ def alembic_cfg() -> Config:
 
 @pytest.fixture(scope="session")
 def migrated_engine():
-   
     try:
         url = test_database_url()
     except RuntimeError:
         pytest.skip("TEST_DATABASE_URL is not set")
-
 
     database = make_url(url).database or ""
     if not database.endswith("_test"):
@@ -62,7 +63,6 @@ def migrated_engine():
 
 @pytest.fixture
 def db_session(migrated_engine):
-
     connection = migrated_engine.connect()
     outer = connection.begin()
     session = Session(bind=connection, join_transaction_mode="create_savepoint")

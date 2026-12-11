@@ -1,7 +1,9 @@
+"""Declarative base for every ORM model, with a fixed naming convention for constraints and indexes.
+Fixed names keep Alembic migrations deterministic, so autogenerate never renames or churns a constraint.
+"""
 
 from sqlalchemy import MetaData
 from sqlalchemy.orm import DeclarativeBase
-
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",

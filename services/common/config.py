@@ -1,3 +1,6 @@
+"""Reads service settings from the environment, loading .env first for local runs.
+A missing variable fails loudly at first use instead of falling back to a default.
+"""
 
 import os
 

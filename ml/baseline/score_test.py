@@ -1,3 +1,7 @@
+"""Scores the dummy baseline and Model A on the test split once and logs the runs to MLflow.
+Refuses to run if a test run already exists, so the test set is only ever scored once.
+"""
+
 from collections import Counter
 
 import mlflow
@@ -16,7 +20,7 @@ def main():
         experiment_names=["issuepilot-labeler"],
         filter_string="params.split = 'test'",
     )
-    if len(existing) > 0:
+    if len(existing) > 0:  # the test split is scored once; a second look would make it a tuning set
         print("Test has already been scored. Not running again.")
         return
 
@@ -32,8 +36,8 @@ def main():
 
     for strip in (False, True):
         model = build_model(C=CHOSEN_C, class_weight=CHOSEN_CLASS_WEIGHT)
-        model.fit(build_texts(train, strip), y_train)        
-        y_pred = model.predict(build_texts(test, strip))     
+        model.fit(build_texts(train, strip), y_train)
+        y_pred = model.predict(build_texts(test, strip))
 
         name = "stripped" if strip else "kept"
         params = {**common, "model": "tfidf_logreg", "strip_template": strip, "C": CHOSEN_C,

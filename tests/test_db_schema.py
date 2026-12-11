@@ -1,10 +1,12 @@
+"""Real-database tests of the migrated schema: constraints, defaults, embeddings, the HNSW index and the migration round trip."""
 
 from datetime import datetime, timezone
 
 import pytest
 from alembic import command
 from sqlalchemy import inspect
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
+from sqlalchemy.exc import DataError, IntegrityError
 
 from services.common.db.base import Base
 from services.common.db.models import (
@@ -160,6 +162,59 @@ def test_bot_action_defaults_to_a_dry_run(db_session):
     action = db_session.query(BotAction).one()
     assert action.dry_run is True
     assert action.github_object_id is None
+
+
+def test_issue_without_an_embedding_is_allowed(db_session):
+    repo = make_repo()
+    db_session.add(repo)
+    db_session.flush()
+    db_session.add(make_issue(repo))
+    db_session.flush()
+    issue = db_session.query(Issue).one()
+    assert issue.embedding is None
+    assert issue.embedding_model is None
+
+
+def test_embedding_is_stored_and_read_back(db_session):
+    repo = make_repo()
+    db_session.add(repo)
+    db_session.flush()
+    vector = [0.5] + [0.0] * 383
+    db_session.add(
+        make_issue(repo, embedding=vector, embedding_model="bge-small-en-v1.5")
+    )
+    db_session.flush()
+    db_session.expire_all()
+    issue = db_session.query(Issue).one()
+    assert list(issue.embedding) == pytest.approx(vector)
+    assert issue.embedding_model == "bge-small-en-v1.5"
+
+
+def test_embedding_of_the_wrong_length_is_rejected(db_session):
+    repo = make_repo()
+    db_session.add(repo)
+    db_session.flush()
+    db_session.add(make_issue(repo, embedding=[0.1, 0.2, 0.3]))
+    with pytest.raises(DataError, match="expected 384 dimensions"):
+        db_session.flush()
+
+
+def test_pgvector_extension_is_installed(migrated_engine):
+    with migrated_engine.connect() as connection:
+        name = connection.execute(
+            text("SELECT extname FROM pg_extension WHERE extname = 'vector'")
+        ).scalar()
+    assert name == "vector"
+
+
+def test_hnsw_index_exists_with_the_cosine_operator_class(migrated_engine):
+    with migrated_engine.connect() as connection:
+        definition = connection.execute(
+            text("SELECT indexdef FROM pg_indexes WHERE indexname = 'ix_issues_embedding_hnsw'")
+        ).scalar()
+    assert definition is not None
+    assert "USING hnsw" in definition
+    assert "vector_cosine_ops" in definition
 
 
 def test_migrations_match_the_models(migrated_engine, alembic_cfg):

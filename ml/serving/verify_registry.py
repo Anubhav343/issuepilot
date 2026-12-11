@@ -1,3 +1,7 @@
+"""Loads the champion and challenger models from the registry and re-scores val against their recorded macro-F1.
+Also checks the output columns, that probabilities sum to 1, that null text is accepted and that a missing column is rejected.
+"""
+
 import mlflow
 import mlflow.pyfunc
 import numpy as np
@@ -10,7 +14,7 @@ from ml.eval.metrics import LABELS
 from ml.finetune.data import load_jsonl
 
 NAME = "issuepilot-labeler"
-EXPECTED = {"champion": 0.7802, "challenger": 0.8044}   
+EXPECTED = {"champion": 0.7802, "challenger": 0.8044}  # val macro-F1 recorded when each model was trained
 TOLERANCE = 0.003
 
 

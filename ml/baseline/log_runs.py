@@ -1,3 +1,7 @@
+"""Logs the dummy baseline and Model A (template kept and stripped) on val to MLflow: metrics and confusion matrix per run.
+The chosen C and class weight live here, so later scripts reuse the same settings.
+"""
+
 from collections import Counter
 
 import mlflow
@@ -7,8 +11,9 @@ from ml.baseline.model_a import build_model, build_texts
 from ml.data.split_dataset import PROCESSED, read_rows
 from ml.eval.metrics import LABELS
 
-CHOSEN_C = 2.0           
-CHOSEN_CLASS_WEIGHT = None  
+CHOSEN_C = 2.0  # val macro-F1 plateaus from C 1.75 to 3.0
+CHOSEN_CLASS_WEIGHT = None  # balanced weights lowered val macro-F1 at every C
+
 
 def score(y_true, y_pred):
     """Return (metrics dict, confusion matrix) for one set of predictions."""
@@ -23,10 +28,10 @@ def score(y_true, y_pred):
 
 def log_run(run_name, params, y_true, y_pred):
     metrics, cm = score(y_true, y_pred)
-    with mlflow.start_run(run_name=run_name):  
-        mlflow.log_params(params)             
-        mlflow.log_metrics(metrics)            
-        mlflow.log_text(str(cm), "confusion_matrix.txt") 
+    with mlflow.start_run(run_name=run_name):
+        mlflow.log_params(params)
+        mlflow.log_metrics(metrics)
+        mlflow.log_text(str(cm), "confusion_matrix.txt")
     print(f"{run_name}: macro-F1 {metrics['macro_f1']:.3f}, "
           f"question precision {metrics['question_precision']:.3f}, "
           f"question recall {metrics['question_recall']:.3f}")
@@ -34,7 +39,7 @@ def log_run(run_name, params, y_true, y_pred):
 
 def main():
     mlflow.set_tracking_uri("sqlite:///mlflow.db")
-    mlflow.set_experiment("issuepilot-labeler")   
+    mlflow.set_experiment("issuepilot-labeler")
 
     train = read_rows(PROCESSED / "train.jsonl")
     val = read_rows(PROCESSED / "val.jsonl")
@@ -51,7 +56,7 @@ def main():
         model.fit(build_texts(train, strip), y_train)
         y_pred = model.predict(build_texts(val, strip))
         params = {**common, "model": "tfidf_logreg", "strip_template": strip, "C": CHOSEN_C,
-                  "class_weight": str(CHOSEN_CLASS_WEIGHT),  
+                  "class_weight": str(CHOSEN_CLASS_WEIGHT),
                   "ngram_range": "(1, 2)", "min_df": 5, "sublinear_tf": True}
         log_run(f"model-a-{'stripped' if strip else 'kept'}-val", params, y_val, y_pred)
 

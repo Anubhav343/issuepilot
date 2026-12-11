@@ -1,4 +1,5 @@
 """Tests for the serving wrapper, using a tiny Model A."""
+
 from types import SimpleNamespace
 
 import joblib
@@ -23,7 +24,7 @@ def wrapper_a(tmp_path):
     path = tmp_path / "model_a.joblib"
     joblib.dump({"pipeline": model, "strip_template": False}, path)
 
-    context = SimpleNamespace(artifacts={"model": str(path)}) 
+    context = SimpleNamespace(artifacts={"model": str(path)})
     wrapper = LabelerModel("A")
     wrapper.load_context(context)
     return wrapper, context

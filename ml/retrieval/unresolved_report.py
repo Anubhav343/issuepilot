@@ -1,3 +1,7 @@
+"""Reports how many duplicate issues the original-extraction rules resolve per year, and why the rest do not.
+Writes a seeded sample of unresolved issues to data/unresolved_samples.txt to read by hand.
+"""
+
 import random
 from collections import Counter, defaultdict
 from pathlib import Path

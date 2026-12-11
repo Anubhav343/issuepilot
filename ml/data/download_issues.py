@@ -1,3 +1,7 @@
+"""Downloads microsoft/vscode issues for four labels into data/raw, one JSON file per page.
+Pages are cached with their next_url, so a rerun resumes where it stopped; it sleeps when the rate limit runs low.
+"""
+
 import json
 import os
 import time
@@ -46,7 +50,7 @@ for github_label, folder_name in LABELS.items():
         if page_file.exists():
             saved = json.loads(page_file.read_text(encoding="utf-8"))
             next_url = saved["next_url"]
-            params = None
+            params = None  # next_url already carries the query string
             print("cached  ", folder_name, page_number)
         else:
             response = requests.get(

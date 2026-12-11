@@ -1,3 +1,7 @@
+"""Downloads the comments of every *duplicate issue into comments.jsonl, one JSON line per issue.
+Resumable: issues already saved are skipped, a half-written last line is repaired, and failures are retried on the next run.
+"""
+
 import json
 import os
 import time
@@ -108,7 +112,7 @@ def fetch_comments(number: int, headers: dict):
                 }
             )
         url = response.links.get("next", {}).get("url")
-        params = None  
+        params = None
         respect_rate_limit(response)
         time.sleep(0.1)
     return kept, None
@@ -152,7 +156,7 @@ def main() -> None:
                 except requests.HTTPError as exc:
                     status = exc.response.status_code if exc.response is not None else 0
                     if status < 500:
-                        raise  
+                        raise  # a 4xx here is a real bug, not a transient failure
                     skipped.append(number)
                     print(f"skipping #{number} for now: HTTP {status}")
                     continue

@@ -1,3 +1,5 @@
+"""Tests for extract_original on extra wordings (dupe, closing as duplicate) and on forms that must stay unresolved."""
+
 import pytest
 
 from ml.retrieval.duplicate_pairs import extract_original

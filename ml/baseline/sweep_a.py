@@ -1,3 +1,7 @@
+"""Sweeps class weight and C for Model A on val (template stripped) and prints macro-F1 and per-class F1.
+Fits the vectorizer on train only; the test split is never read.
+"""
+
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score

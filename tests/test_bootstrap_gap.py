@@ -1,3 +1,5 @@
+"""Tests for the paired bootstrap: agreement with sklearn, the champion rule and seed reproducibility."""
+
 import numpy as np
 from sklearn.metrics import f1_score
 
@@ -23,7 +25,7 @@ def test_identical_models_have_zero_gap_and_keep_a():
     p = noisy_copy(y, 0.3, rng)
     r = paired_bootstrap(y, p, p, n_resamples=200)
     assert r["low"] == 0 and r["high"] == 0 and r["gap"] == 0
-    assert r["champion"] == "A"         
+    assert r["champion"] == "A"
 
 
 def test_clearly_better_b_becomes_champion():

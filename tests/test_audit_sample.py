@@ -1,3 +1,5 @@
+"""Tests for the audit sampler: band edges, labels, capped reproducible sampling and snippets."""
+
 from ml.retrieval.audit_sample import BANDS, band_index, band_label, sample_per_band, snippet
 
 

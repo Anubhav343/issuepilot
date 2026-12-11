@@ -1,3 +1,5 @@
+"""DDL-level tests of the ORM models: compiled CREATE TABLE text, names, defaults and indexes, with no database needed."""
+
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateTable
@@ -17,8 +19,6 @@ from services.common.db.models import (
 
 
 def ddl(model) -> str:
-    # The CREATE TABLE statement SQLAlchemy would send to Postgres. Compiling
-    # it needs no database connection.
     return str(CreateTable(model.__table__).compile(dialect=postgresql.dialect()))
 
 
@@ -63,7 +63,6 @@ def test_mode_defaults_to_dry_run():
 
 
 def test_engine_and_session_are_created_without_connecting():
-    # Port 1 is closed, so this would fail if creating the engine connected.
     engine = make_engine("postgresql+psycopg://u:p@127.0.0.1:1/x")
     assert engine.url.database == "x"
     session = make_session_factory(engine)()
@@ -117,6 +116,19 @@ def test_issue_times_keep_their_time_zone():
     text = ddl(Issue)
     assert "created_at TIMESTAMP WITH TIME ZONE NOT NULL" in text
     assert "closed_at TIMESTAMP WITH TIME ZONE" in text
+
+
+def test_issue_embedding_is_a_nullable_384_number_vector():
+    text = ddl(Issue)
+    assert "embedding VECTOR(384)," in text
+    assert "embedding_model VARCHAR," in text
+
+
+def test_issues_have_an_hnsw_cosine_index_on_the_embedding():
+    index = next(i for i in Issue.__table__.indexes if i.name == "ix_issues_embedding_hnsw")
+    assert index.dialect_options["postgresql"]["using"] == "hnsw"
+    assert index.dialect_options["postgresql"]["with"] == {"m": 16, "ef_construction": 64}
+    assert index.dialect_options["postgresql"]["ops"] == {"embedding": "vector_cosine_ops"}
 
 
 def test_group_two_tables_are_registered_on_base():

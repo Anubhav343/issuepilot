@@ -1,3 +1,7 @@
+"""Turns issue rows into tokenized tensors for Model B: JSONL records in, padded batches out.
+Title and body are encoded as a pair and truncated together; bodies are capped before tokenizing.
+"""
+
 import json
 from pathlib import Path
 
@@ -7,7 +11,7 @@ from torch.utils.data import DataLoader, Dataset
 from ml.eval.metrics import LABELS
 
 LABEL_TO_ID = {name: i for i, name in enumerate(LABELS)}
-MAX_BODY_CHARS = 20_000 
+MAX_BODY_CHARS = 20_000  # caps pathological bodies before tokenizing; far above the 512-token window
 
 
 def load_jsonl(path):
@@ -51,6 +55,6 @@ def make_collate(pad_token_id):
 
 def make_loader(dataset, tokenizer, batch_size, shuffle, seed=0):
     g = torch.Generator()
-    g.manual_seed(seed)  
+    g.manual_seed(seed)  # same shuffle order on every run with the same seed
     return DataLoader(dataset, batch_size=batch_size, shuffle=shuffle, generator=g,
                       collate_fn=make_collate(tokenizer.pad_token_id))

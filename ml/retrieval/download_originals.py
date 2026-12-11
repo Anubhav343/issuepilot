@@ -1,7 +1,7 @@
+"""Fetches the originals that duplicate comments name but the pool lacks, one JSON line each in originals.jsonl.
+Needs GITHUB_TOKEN; safe to stop and rerun, and issues from other repos, pull requests and post-cutoff issues are recorded but unusable.
 """
-Run from D:\\issuepilot with:  python -m ml.retrieval.download_originals
-Needs GITHUB_TOKEN in .env. Safe to stop (Ctrl+C) and run again.
-"""
+
 import json
 import os
 import time

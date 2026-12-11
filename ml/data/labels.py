@@ -1,3 +1,7 @@
+"""Maps GitHub label names to the three issue classes (bug, feature, question).
+An issue whose labels map to more than one class, or to none, has no class and is dropped by the caller.
+"""
+
 LABEL_MAP = {
     "bug": "bug",
     "feature-request": "feature",

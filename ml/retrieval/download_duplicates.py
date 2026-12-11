@@ -1,3 +1,7 @@
+"""Downloads microsoft/vscode issues labeled *duplicate into data/raw, one JSON file per page, oldest first.
+Stops at the cutoff timestamp so no newer issue enters the dataset; cached pages make a rerun resume.
+"""
+
 import json
 import os
 import time
@@ -47,7 +51,7 @@ for page_number in range(1, MAX_PAGES + 1):
         saved = json.loads(page_file.read_text(encoding="utf-8"))
         items = saved["items"]
         next_url = saved["next_url"]
-        params = None
+        params = None  # next_url already carries the query string
         print("cached  ", FOLDER_NAME, page_number)
     else:
         for attempt in range(5):
@@ -64,7 +68,7 @@ for page_number in range(1, MAX_PAGES + 1):
         next_url = response.links.get("next", {}).get("url")
 
         kept = [it for it in items if it["created_at"] <= CUTOFF]
-        if len(kept) < len(items):
+        if len(kept) < len(items):  # pages are oldest first, so the first newer issue ends the download
             items = kept
             next_url = None
 
