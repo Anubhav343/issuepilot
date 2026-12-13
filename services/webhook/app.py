@@ -1,0 +1,60 @@
+"""FastAPI receiver for GitHub webhooks: raw request in, verified delivery stored once, fast 2xx out.
+Nothing is parsed or saved before the signature passes; queueing and triage happen elsewhere.
+"""
+
+import json
+from collections.abc import Callable
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from services.common.config import webhook_secret
+from services.common.db.mk_eng_session import make_engine, make_session_factory
+from services.webhook.signature import is_valid
+from services.webhook.store import save_event
+
+
+def create_app(
+    secret: str | None = None,
+    session_factory: Callable[[], Session] | None = None,
+) -> FastAPI:
+    secret = webhook_secret() if secret is None else secret
+    if not secret:
+        raise ValueError("the webhook secret must not be empty")
+    session_factory = session_factory or make_session_factory(make_engine())
+
+    app = FastAPI(title="IssuePilot webhook receiver")
+
+    def store(delivery_id: str, event_type: str, payload: dict) -> bool:
+        with session_factory() as session:
+            return save_event(session, delivery_id, event_type, payload)
+
+    @app.post("/webhooks/github")
+    async def receive(request: Request) -> JSONResponse:
+        body = await request.body()
+        if not is_valid(body, request.headers.get("x-hub-signature-256"), secret):
+            raise HTTPException(status_code=401, detail="invalid signature")
+
+        delivery_id = request.headers.get("x-github-delivery")
+        event_type = request.headers.get("x-github-event")
+        if not delivery_id or not event_type:
+            raise HTTPException(status_code=400, detail="missing delivery or event header")
+
+        try:
+            payload = json.loads(body.replace(b"\\u0000", b""))  # Postgres JSONB cannot store NUL characters
+        except ValueError:
+            raise HTTPException(status_code=400, detail="body is not valid JSON")
+        if not isinstance(payload, dict):
+            raise HTTPException(status_code=400, detail="body must be a JSON object")
+
+        if event_type == "ping":
+            return JSONResponse({"status": "pong"})
+
+        is_new = await run_in_threadpool(store, delivery_id, event_type, payload)  # the database call is blocking, so keep it off the event loop
+        if is_new:
+            return JSONResponse({"status": "accepted"}, status_code=202)
+        return JSONResponse({"status": "duplicate"})
+
+    return app
