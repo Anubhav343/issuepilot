@@ -24,3 +24,7 @@ def database_url() -> str:
 
 def test_database_url() -> str:
     return require_env("TEST_DATABASE_URL")
+
+
+def webhook_secret() -> str:
+    return require_env("GITHUB_WEBHOOK_SECRET")
