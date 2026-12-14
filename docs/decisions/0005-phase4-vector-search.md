@@ -51,5 +51,3 @@ Result: issue embeddings live in `issues.embedding` (pgvector, 384 dimensions) w
    | 110,112 (99.9%) | 9.6 | 87.8 |
 
    The index is slower than exact search only for the oldest 1% of a repo's history. The bot searches for new issues, which are in the fast zone. Batch jobs over historical issues, such as evaluation runs, should use exact search; no automatic fallback was built, because nothing needs it yet.
-
-9. **Limitations.** Recall against exact search comes from one sample of 300 issues and measures the overlap of the top 20, not whether the top 1 is correct; the Phase 3 check covers top-1 on val only, and the test split was not used. One repo was measured; with several repos the repo filter becomes more selective and the index behaviour should be re-measured. Timings come from one laptop running Docker and varied between runs (the same unfiltered query took 2.2 ms in one run and 19 ms in another), so compare numbers within a run. Flag counts are before the Phase 3 guards. The pool has no `closed_at`, so closed issues load with it empty. `hnsw.max_scan_tuples` was left at its default of 20,000 and its effect was not tested. Index size was not recorded.

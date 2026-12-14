@@ -9,3 +9,5 @@ mlruns/
 /artifacts/
 .vscode/
 /issuepilot-data/
+/secrets/
+*.pem
