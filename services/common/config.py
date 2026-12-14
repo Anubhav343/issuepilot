@@ -28,3 +28,11 @@ def test_database_url() -> str:
 
 def webhook_secret() -> str:
     return require_env("GITHUB_WEBHOOK_SECRET")
+
+
+def redis_url() -> str:
+    return require_env("REDIS_URL")
+
+
+def test_redis_url() -> str:
+    return require_env("TEST_REDIS_URL")

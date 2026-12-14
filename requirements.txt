@@ -16,3 +16,4 @@ pgvector==0.5.1
 fastapi==0.151.0
 uvicorn==0.54.0
 httpx==0.29.0
+redis==8.2.0
