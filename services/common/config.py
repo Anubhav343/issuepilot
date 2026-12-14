@@ -30,6 +30,14 @@ def webhook_secret() -> str:
     return require_env("GITHUB_WEBHOOK_SECRET")
 
 
+def github_app_client_id() -> str:
+    return require_env("GITHUB_APP_CLIENT_ID")
+
+
+def github_app_private_key_path() -> str:
+    return require_env("GITHUB_APP_PRIVATE_KEY_PATH")
+
+
 def redis_url() -> str:
     return require_env("REDIS_URL")
 

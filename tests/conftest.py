@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from redis import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import text
@@ -123,3 +125,27 @@ def redis_client():
 def queue(redis_client):
     redis_client.flushdb()
     return JobQueue(redis_client)
+
+
+def make_key_pair() -> tuple[str, str]:
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    private_pem = key.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    ).decode()
+    public_pem = key.public_key().public_bytes(
+        serialization.Encoding.PEM,
+        serialization.PublicFormat.SubjectPublicKeyInfo,
+    ).decode()
+    return private_pem, public_pem
+
+
+@pytest.fixture(scope="session")
+def app_key_pair() -> tuple[str, str]:
+    return make_key_pair()
+
+
+@pytest.fixture(scope="session")
+def other_key_pair() -> tuple[str, str]:
+    return make_key_pair()
