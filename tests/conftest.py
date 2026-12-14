@@ -1,5 +1,5 @@
-"""Shared fixtures: a migrated test database built through Alembic, and a per-test session that rolls back.
-The test database name must end in _test; the public schema is dropped and rebuilt once per session.
+"""Shared fixtures: a migrated test database built through Alembic, rolled-back sessions, and an emptied test Redis.
+The test database name must end in _test and the test Redis must not be database 0; both are wiped without asking.
 """
 
 from pathlib import Path
@@ -7,12 +7,15 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from redis import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from services.common.config import test_database_url
+from services.common.config import test_database_url, test_redis_url
 from services.common.db.mk_eng_session import make_engine
+from services.queue.jobs import JobQueue
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -72,3 +75,51 @@ def db_session(migrated_engine):
         session.close()
         outer.rollback()
         connection.close()
+
+
+@pytest.fixture
+def connection(migrated_engine):
+    conn = migrated_engine.connect()
+    outer = conn.begin()
+    yield conn
+    outer.rollback()
+    conn.close()
+
+
+@pytest.fixture
+def session(connection):
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as s:
+        yield s
+
+
+@pytest.fixture
+def session_factory(connection):
+    def factory():
+        return Session(bind=connection, join_transaction_mode="create_savepoint")
+
+    return factory
+
+
+@pytest.fixture(scope="session")
+def redis_client():
+    try:
+        url = test_redis_url()
+    except RuntimeError:
+        pytest.skip("TEST_REDIS_URL is not set")
+
+    client = Redis.from_url(url, decode_responses=True, socket_connect_timeout=2)
+    if client.connection_pool.connection_kwargs.get("db", 0) == 0:
+        raise RuntimeError("Refusing to use Redis database 0 for tests: pick another number in TEST_REDIS_URL")
+    try:
+        client.ping()
+    except RedisError as error:
+        pytest.skip(f"Test Redis is not reachable: {error.__class__.__name__}")
+
+    yield client
+    client.close()
+
+
+@pytest.fixture
+def queue(redis_client):
+    redis_client.flushdb()
+    return JobQueue(redis_client)
