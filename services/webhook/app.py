@@ -1,35 +1,50 @@
-"""FastAPI receiver for GitHub webhooks: raw request in, verified delivery stored once, fast 2xx out.
-Nothing is parsed or saved before the signature passes; queueing and triage happen elsewhere.
+"""FastAPI receiver for GitHub webhooks: raw request in, verified delivery stored once and queued, fast 2xx out.
+Nothing is parsed or saved before the signature passes; a queue outage leaves the row received for the worker's sweep.
 """
 
 import json
+import logging
 from collections.abc import Callable
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from services.common.config import webhook_secret
+from services.common.config import redis_url, webhook_secret
 from services.common.db.mk_eng_session import make_engine, make_session_factory
+from services.queue.enqueue import enqueue_event
+from services.queue.jobs import JobQueue
 from services.webhook.signature import is_valid
 from services.webhook.store import save_event
+
+log = logging.getLogger(__name__)
 
 
 def create_app(
     secret: str | None = None,
     session_factory: Callable[[], Session] | None = None,
+    queue: JobQueue | None = None,
 ) -> FastAPI:
     secret = webhook_secret() if secret is None else secret
     if not secret:
         raise ValueError("the webhook secret must not be empty")
     session_factory = session_factory or make_session_factory(make_engine())
+    queue = queue or JobQueue.from_url(redis_url())
 
     app = FastAPI(title="IssuePilot webhook receiver")
 
     def store(delivery_id: str, event_type: str, payload: dict) -> bool:
         with session_factory() as session:
-            return save_event(session, delivery_id, event_type, payload)
+            event_id = save_event(session, delivery_id, event_type, payload)
+            if event_id is None:
+                return False
+            try:
+                enqueue_event(session, queue, event_id)
+            except RedisError:
+                log.warning("queue unavailable; event %s stays received for the worker's sweep", event_id)
+            return True
 
     @app.post("/webhooks/github")
     async def receive(request: Request) -> JSONResponse:
