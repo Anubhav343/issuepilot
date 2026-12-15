@@ -1,27 +1,33 @@
 """Entry point for the queue worker, started with python -m services.worker.run.
-Builds the Redis queue and the database session factory from the environment, then loops until Ctrl+C.
+Loads the triage models once, builds the Redis queue and database session factory from the environment, then loops until Ctrl+C.
 """
 
 import logging
 
-from services.common.config import redis_url
+from services.common.config import mlflow_tracking_uri, redis_url
 from services.common.db.mk_eng_session import make_engine, make_session_factory
 from services.queue.jobs import JobQueue
+from services.triage.handler import TriageHandler
+from services.triage.models import Embedder, Labeler
 from services.worker.worker import Worker
 
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    queue = JobQueue.from_url(redis_url(), socket_timeout=15.0) 
-    worker = Worker(queue, make_session_factory(make_engine()))
+    log = logging.getLogger(__name__)
+    log.info("loading models")
+    embedder = Embedder.load()
+    labeler = Labeler.load(mlflow_tracking_uri())
+    log.info("models ready: %s, %s version %s", embedder.label, labeler.name, labeler.version)
+
+    queue = JobQueue.from_url(redis_url(), socket_timeout=15.0)
+    worker = Worker(queue, make_session_factory(make_engine()), handler=TriageHandler(embedder, labeler))
     worker.start()
     try:
         worker.run_forever(lambda: False)
     except KeyboardInterrupt:
-        logging.getLogger(__name__).info("worker stopped")
+        log.info("worker stopped")
 
 
 if __name__ == "__main__":
     main()
-
-

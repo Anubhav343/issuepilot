@@ -38,6 +38,10 @@ def github_app_private_key_path() -> str:
     return require_env("GITHUB_APP_PRIVATE_KEY_PATH")
 
 
+def mlflow_tracking_uri() -> str:
+    return require_env("MLFLOW_TRACKING_URI")
+
+
 def redis_url() -> str:
     return require_env("REDIS_URL")
 
