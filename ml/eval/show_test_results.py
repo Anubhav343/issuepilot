@@ -1,3 +1,7 @@
+"""Prints the logged test metrics of Model A and Model B side by side from the MLflow database.
+Read-only: it queries mlflow.db and changes nothing.
+"""
+
 import mlflow
 
 mlflow.set_tracking_uri("sqlite:///mlflow.db")

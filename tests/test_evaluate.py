@@ -1,3 +1,5 @@
+"""Tests for the retrieval evaluation helpers: top-k over older rows, ranks, recall and alignment."""
+
 import numpy as np
 import pytest
 

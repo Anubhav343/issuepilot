@@ -1,3 +1,7 @@
+"""Counts mentions of the *duplicate label in the local raw data and compares them with GitHub's search count.
+Takes an optional folder and repo as arguments; a failed GitHub call is reported, not fatal.
+"""
+
 import json
 import os
 import sys
@@ -50,5 +54,5 @@ if __name__ == "__main__":
 
     try:
         print(f"GitHub ({repo}): {github_count(repo)} issues labelled {LABEL!r}")
-    except Exception as exc: 
+    except Exception as exc:
         print(f"GitHub count failed: {exc}")

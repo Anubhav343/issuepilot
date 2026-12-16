@@ -1,3 +1,7 @@
+"""Logs Model B's test-set metrics to MLflow from the saved test predictions, once.
+Skips if the run already exists, so the spent test split is never scored or logged twice.
+"""
+
 import subprocess
 from pathlib import Path
 
@@ -24,7 +28,7 @@ def main():
         return
 
     saved = np.load(PREDICTIONS)
-    y_true = [LABELS[i] for i in saved["y_true"]]        
+    y_true = [LABELS[i] for i in saved["y_true"]]
     y_pred = [LABELS[i] for i in saved["probs_b"].argmax(axis=1)]
     commit = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
     params = {"split": "test", "n_eval": len(y_true), "model": "distilbert_finetune",

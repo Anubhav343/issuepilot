@@ -1,3 +1,7 @@
+"""Chooses the duplicate-flag threshold: top-1 scores of duplicate queries and non-duplicates in, precision/recall table and plot out.
+Thresholds are picked on val only; test is scored once, with a threshold fixed beforehand and --final.
+"""
+
 import argparse
 import json
 from pathlib import Path
@@ -75,9 +79,9 @@ def score_items(run, split):
 def pr_points(scores, correct, n_positives):
     order = np.argsort(-scores, kind="stable")
     sorted_scores = scores[order]
-    true_positives = np.cumsum(correct[order].astype(np.int64)) 
+    true_positives = np.cumsum(correct[order].astype(np.int64))
     predicted = np.arange(1, len(sorted_scores) + 1)
-    last_of_each_score = np.append(sorted_scores[1:] != sorted_scores[:-1], True)
+    last_of_each_score = np.append(sorted_scores[1:] != sorted_scores[:-1], True)  # tied scores must be flagged together
     return (
         sorted_scores[last_of_each_score],
         true_positives[last_of_each_score] / predicted[last_of_each_score],

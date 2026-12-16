@@ -1,3 +1,7 @@
+"""Builds duplicate-retrieval queries: comment records in, resolved duplicate-to-original edges, clusters, dup_queries.jsonl out.
+Each query lists every older cluster member as an answer; split boundaries come from the labeled dataset so no query crosses splits.
+"""
+
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -70,7 +74,7 @@ def find_clusters(edges):
 def build_queries(edges, keys):
     strict = defaultdict(set)
     for a, b in edges:
-        newer, older = (a, b) if keys[a] > keys[b] else (b, a)
+        newer, older = (a, b) if keys[a] > keys[b] else (b, a)  # an edge can be written newer-to-older or the reverse
         strict[newer].add(older)
 
     rows = []
@@ -116,7 +120,7 @@ def main():
     records = read_comment_records(COMMENTS_FILE)
     seen = {r["number"] for r in records}
     edges, stats = resolve_edges(records, keys)
-    queries = build_queries(edges, keys)    
+    queries = build_queries(edges, keys)
 
     val_start, test_start = split_starts(read_rows(SOURCE))
     for row in queries:

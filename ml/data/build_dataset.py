@@ -1,3 +1,7 @@
+"""Turns the raw GitHub pages into issues_labeled.jsonl: one row per issue with a single class label.
+Drops repeats, pull requests and mixed-class issues, and asserts every input row is kept or counted as dropped.
+"""
+
 import json
 from collections import Counter
 from pathlib import Path
@@ -22,7 +26,7 @@ for page_file in sorted(RAW_DIR.glob("*/page_*.json")):
             continue
         seen.add(number)
 
-        if "pull_request" in item:
+        if "pull_request" in item:  # GitHub's issues endpoint also returns pull requests
             stats["dropped_pull_request"] += 1
             continue
 

@@ -1,9 +1,13 @@
+"""Calls GitHub's rate-limit endpoint with the token from .env and prints the remaining core requests.
+Exits early if GITHUB_TOKEN is missing; the token is never printed.
+"""
+
 import os
 
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()  # reads .env and adds its lines to the environment
+load_dotenv()
 
 token = os.environ.get("GITHUB_TOKEN")
 if not token:

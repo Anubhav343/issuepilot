@@ -1,3 +1,5 @@
+"""Test that a saved and reloaded Model A predicts exactly like the original."""
+
 import joblib
 import numpy as np
 

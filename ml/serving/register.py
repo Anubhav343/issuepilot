@@ -1,3 +1,7 @@
+"""Registers Model A and Model B in the MLflow registry and points the baseline, champion and challenger aliases.
+Idempotent: a run that already has a registered version is reused, so reruns add no versions.
+"""
+
 import mlflow
 import mlflow.pyfunc
 from mlflow import MlflowClient
@@ -9,7 +13,6 @@ from ml.serving.labeler import LabelerModel
 
 EXPERIMENT = "issuepilot-labeler"
 REGISTERED_NAME = "issuepilot-labeler"
-
 
 COMMON = ["mlflow==3.17.1", "numpy==2.5.4", "pandas==3.0.6"]
 MODELS = [
@@ -33,7 +36,7 @@ def run_id_for(run_name):
     return found.iloc[0]["run_id"]
 
 
-def already_registered(client, run_id):          
+def already_registered(client, run_id):
     try:
         versions = client.search_model_versions(f"name='{REGISTERED_NAME}'")
     except Exception:
@@ -48,13 +51,13 @@ def register(client, kind, run_name, artifacts, pins):
         print(f"{kind}: already registered as version {existing.version}, skipping")
         return existing.version
 
-    with mlflow.start_run(run_id=run_id):         
+    with mlflow.start_run(run_id=run_id):
         info = mlflow.pyfunc.log_model(
             name="labeler",
             python_model=LabelerModel(kind),
             artifacts=artifacts,
             signature=SIGNATURE,
-            code_paths=["ml"],                   
+            code_paths=["ml"],  # ships the ml package so the model loads without the repo on the path
             pip_requirements=pins,
         )
     version = mlflow.register_model(info.model_uri, REGISTERED_NAME)

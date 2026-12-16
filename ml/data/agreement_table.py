@@ -1,3 +1,7 @@
+"""Compares the issue form's declared Type line with the triage label and prints agreement tables.
+Reads issues_labeled.jsonl; declared types that map to no class are counted as "other".
+"""
+
 import json
 from collections import Counter
 from pathlib import Path

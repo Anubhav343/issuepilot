@@ -1,3 +1,7 @@
+"""Extracts the original issue a maintainer names in a duplicate issue's comments, from regex forms of "dup of #N".
+Bots are ignored, links to other repos are skipped, and the last statement wins; all named numbers are kept.
+"""
+
 import re
 from dataclasses import dataclass
 
@@ -64,7 +68,7 @@ def extract_original(issue_number: int, comments: list) -> "Original | None":
                 if number == issue_number:
                     continue
                 in_comment.append((match.start(), number))
-        for _, number in sorted(in_comment):
+        for _, number in sorted(in_comment):  # position order inside one comment, so "last" means last written
             found.append((number, author))
 
     if not found:

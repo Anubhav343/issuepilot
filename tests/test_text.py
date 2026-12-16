@@ -1,4 +1,7 @@
-from ml.data.text import clean_text, extract_declared_type, normalize_newlines   
+"""Tests for the text helpers: newline normalising, declared type, template stripping and placeholders."""
+
+from ml.data.text import clean_text, extract_declared_type, normalize_newlines
+
 
 def test_windows_line_endings_are_normalized():
     assert normalize_newlines("a\r\nb\rc") == "a\nb\nc"

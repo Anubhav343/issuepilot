@@ -1,3 +1,7 @@
+"""Measures the token length of every train issue (title and body as a pair) to choose max_length for Model B.
+Train only; prints percentiles, the share of issues over several caps, and per-class lengths.
+"""
+
 import numpy as np
 from transformers import AutoTokenizer
 
