@@ -1,3 +1,5 @@
+"""Tests for the unresolved-duplicate report: reasons and the per-year counts."""
+
 from ml.retrieval.unresolved_report import why_unresolved, yearly_table
 
 

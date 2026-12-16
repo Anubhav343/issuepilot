@@ -1,3 +1,5 @@
+"""Tests for the duplicate-flag guards: word counting, uninformative issues, signatures and vetoes."""
+
 import numpy as np
 
 from ml.retrieval.guards import (

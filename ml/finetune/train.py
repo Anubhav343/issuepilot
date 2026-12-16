@@ -1,3 +1,7 @@
+"""Fine-tunes DistilBERT on issue labels: train and val JSONL in, best checkpoint and metrics.json out.
+Checkpoints are chosen by val macro-F1 only, and the best one is reloaded and re-scored to prove the save works.
+"""
+
 import argparse
 import json
 import math
@@ -20,15 +24,15 @@ class Config:
     model_name: str = "distilbert-base-uncased"
     max_length: int = 512
     batch_size: int = 16
-    accum_steps: int = 1      
+    accum_steps: int = 1  # batches added up before each optimizer step
     lr: float = 2e-5
     epochs: int = 3
     warmup_ratio: float = 0.1
     weight_decay: float = 0.01
     max_grad_norm: float = 1.0
-    patience: int = 2          
+    patience: int = 2  # epochs without a val improvement before stopping
     seed: int = 42
-    use_amp: bool = False     
+    use_amp: bool = False  # mixed precision; only takes effect on a CUDA device
 
 
 def set_seed(seed):
@@ -70,7 +74,7 @@ def evaluate(model, loader, device):
 def make_optimizer(model, cfg):
     decay, no_decay = [], []
     for name, p in model.named_parameters():
-        (no_decay if ("bias" in name or "LayerNorm" in name) else decay).append(p)
+        (no_decay if ("bias" in name or "LayerNorm" in name) else decay).append(p)  # biases and norm weights are not decayed
     groups = [{"params": decay, "weight_decay": cfg.weight_decay},
               {"params": no_decay, "weight_decay": 0.0}]
     return torch.optim.AdamW(groups, lr=cfg.lr)
@@ -118,12 +122,12 @@ def train(model, train_loader, val_loader, cfg, device, out_dir, tokenizer=None)
                 loss = model(**batch).loss
             scaler.scale(loss / cfg.accum_steps).backward()
             last = i + 1 == len(train_loader)
-            if (i + 1) % cfg.accum_steps == 0 or last:
-                scaler.unscale_(optimizer)                  
+            if (i + 1) % cfg.accum_steps == 0 or last:  # the last partial group still gets an update
+                scaler.unscale_(optimizer)  # clip real gradient values, not loss-scaled ones
                 torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.max_grad_norm)
                 scaler.step(optimizer)
                 scaler.update()
-                scheduler.step()                    
+                scheduler.step()
                 optimizer.zero_grad()
             size = batch["labels"].shape[0]
             loss_sum += loss.item() * size

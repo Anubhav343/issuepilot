@@ -1,3 +1,7 @@
+"""Loads a Model B checkpoint and returns class probabilities for titles and bodies, in LABELS order.
+Uses the same tokenization and padding as training, so served predictions match evaluated ones.
+"""
+
 import numpy as np
 import torch
 from transformers import AutoTokenizer
@@ -13,7 +17,7 @@ def load_b(checkpoint_dir, device=None):
     device = device or pick_device()
     tokenizer = AutoTokenizer.from_pretrained(checkpoint_dir)
     model = load_checkpoint(checkpoint_dir, device)
-    model.eval() 
+    model.eval()
     return model, tokenizer, device
 
 
@@ -33,5 +37,5 @@ def predict_proba_b(model, tokenizer, device, titles, bodies, batch_size=32):
         batch = collate(items)
         logits = model(input_ids=batch["input_ids"].to(device),
                        attention_mask=batch["attention_mask"].to(device)).logits
-        chunks.append(torch.softmax(logits.float(), dim=-1).cpu().numpy())
+        chunks.append(torch.softmax(logits.float(), dim=-1).cpu().numpy())  # float32 softmax even if the model ran in half precision
     return np.concatenate(chunks) if chunks else np.zeros((0, len(LABELS)))

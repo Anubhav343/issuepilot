@@ -1,3 +1,7 @@
+"""MLflow pyfunc wrapper that serves Model A or Model B behind one interface: title and body columns in, class probabilities out.
+Output columns always follow LABELS order, whatever order a model's own classes use.
+"""
+
 import joblib
 import mlflow.pyfunc
 import numpy as np
@@ -23,7 +27,7 @@ class LabelerModel(mlflow.pyfunc.PythonModel):
             self.pipeline = bundle["pipeline"]
             self.strip_template = bundle["strip_template"]
         else:
-            from ml.finetune.predict import load_b   
+            from ml.finetune.predict import load_b  # imported here so Model A serving does not need torch
             self.b_model, self.tokenizer, self.device = load_b(context.artifacts["checkpoint"])
 
     def predict(self, context, model_input, params=None):

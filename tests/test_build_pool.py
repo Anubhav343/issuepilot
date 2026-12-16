@@ -1,3 +1,5 @@
+"""Tests for merge_pool and check_cutoff: merging labeled and duplicate issues into one sorted pool."""
+
 import pytest
 
 from ml.retrieval.build_pool import CUTOFF, check_cutoff, merge_pool

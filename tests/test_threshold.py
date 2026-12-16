@@ -1,3 +1,5 @@
+"""Tests for threshold selection: precision-recall points, tie handling, threshold choice and negative sampling."""
+
 import numpy as np
 
 from ml.retrieval.threshold import (

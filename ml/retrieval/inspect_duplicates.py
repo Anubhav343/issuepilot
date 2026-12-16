@@ -1,3 +1,7 @@
+"""Samples 20 *duplicate issues and fetches their comments and timeline, writing data/duplicate_samples.txt to read by hand.
+A one-off look at how maintainers mark duplicates; the sample is seeded and the output is not used by any pipeline.
+"""
+
 import json
 import os
 import random
@@ -16,7 +20,7 @@ SAMPLE_SIZE = 20
 SEED = 0
 BODY_CHARS = 600
 COMMENT_CHARS = 400
-MAX_PAGES = 3  
+MAX_PAGES = 3
 
 load_dotenv()
 token = os.environ.get("GITHUB_TOKEN")
@@ -30,7 +34,6 @@ headers = {
 
 
 def fetch_list(url: str) -> list:
-    """Fetch up to MAX_PAGES pages of a list endpoint, following Link headers."""
     items = []
     params = {"per_page": 100}
     for _ in range(MAX_PAGES):
@@ -54,7 +57,6 @@ def clip(text, limit):
     return text if len(text) <= limit else text[:limit] + " ...[cut]"
 
 
-# 1. Load the local pull and drop pull requests.
 issues = []
 for page_file in sorted(SOURCE.glob("page_*.json")):
     saved = json.loads(page_file.read_text(encoding="utf-8"))
@@ -96,7 +98,7 @@ for index, issue in enumerate(sample, start=1):
         counts = Counter(ev.get("event", "?") for ev in events)
         event_types_overall.update(counts.keys())
         lines.append("--- timeline event types: " + ", ".join(f"{k}x{v}" for k, v in counts.items()))
-        for ev in events: 
+        for ev in events:
             kind = ev.get("event")
             if kind in ("marked_as_duplicate", "unmarked_as_duplicate"):
                 lines.append(f"  [{kind}] raw: {json.dumps(ev)[:300]}")

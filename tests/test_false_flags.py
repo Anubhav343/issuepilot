@@ -1,3 +1,5 @@
+"""Tests for the false-flag report helpers: title normalising, test-item detection, describe and summarize."""
+
 from ml.retrieval.false_flags import describe, looks_like_test_item, normalize_title, summarize
 
 

@@ -1,3 +1,7 @@
+"""Scores the test split once through the registry (Model A at alias baseline, then Model B at challenger) and saves the probabilities.
+Refuses to run if test_predictions.npz exists, and stops before Model B sees test if A fails to reproduce its Phase 1 score.
+"""
+
 import os
 from pathlib import Path
 
@@ -13,8 +17,8 @@ from ml.finetune.data import load_jsonl
 
 NAME = "issuepilot-labeler"
 PREDICTIONS = Path("artifacts/test_predictions.npz")
-EXPECTED_ISSUES = 12_410        
-A_RUN_NAME = "model-a-kept-test" 
+EXPECTED_ISSUES = 12_410  # guards against scoring a test file that changed since the split
+A_RUN_NAME = "model-a-kept-test"
 A_TOLERANCE = 0.001
 
 
@@ -55,7 +59,7 @@ def main():
     assert probs_a.shape == probs_b.shape == (len(test), len(LABELS))
     tmp = PREDICTIONS.with_name("test_predictions.tmp.npz")
     np.savez(tmp, y_true=y_true, probs_a=probs_a, probs_b=probs_b)
-    os.replace(tmp, PREDICTIONS)    
+    os.replace(tmp, PREDICTIONS)  # atomic rename, so a crash never leaves a half-written file that blocks reruns wrongly
     print(f"Saved {PREDICTIONS}. Test is now spent for Model B.")
     print(f"Model B (registry, alias challenger): test macro-F1 {macro_f1(y_true, probs_b):.4f}")
     print("Next: python -m ml.eval.bootstrap_gap, then python -m ml.serving.log_test_b")

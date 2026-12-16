@@ -1,3 +1,7 @@
+"""Scores retrieval on duplicate queries: embeddings and dup_queries.jsonl in, recall at 1/5/20/50 per split out.
+Only older issues are candidates; the test split is refused unless --final is passed.
+"""
+
 import argparse
 import json
 import time
@@ -30,7 +34,7 @@ def topk_older(vectors, query_rows, k, batch_size=256):
     for start in range(0, len(query_rows), batch_size):
         rows = np.asarray(query_rows[start:start + batch_size])
         scores = vectors[rows] @ vectors.T
-        scores[columns >= rows[:, None]] = -np.inf
+        scores[columns >= rows[:, None]] = -np.inf  # the pool is time-sorted, so a larger row index means a newer issue
         width = min(k, n)
         part = np.argpartition(-scores, width - 1, axis=1)[:, :width]
         part_scores = np.take_along_axis(scores, part, axis=1)

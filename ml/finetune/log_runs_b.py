@@ -1,3 +1,6 @@
+"""Replays Model B's saved metrics.json files into MLflow as val runs: params, per-epoch metrics, best-epoch scores.
+Idempotent: a run name that already exists is skipped, so reruns never create duplicates.
+"""
 
 import json
 import math
@@ -53,17 +56,17 @@ def replay(run_name, folder):
         mlflow.set_tags({
             "model": "B",
             "trained_on": "local-rtx5050",
-            "logged_via": "replay",                 
+            "logged_via": "replay",  # logged after training from metrics.json, not live
             "source_folder": str(folder),
             "code_commit_at_replay": git_commit(),
         })
-        mlflow.log_artifact(str(folder / "metrics.json"))   
+        mlflow.log_artifact(str(folder / "metrics.json"))
 
     print(f"{run_name}: best epoch {best['epoch']}, macro-F1 {best['val_macro_f1']:.4f}")
 
 
 def main():
-    mlflow.set_tracking_uri("sqlite:///mlflow.db")   
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment(EXPERIMENT)
     for run_name, folder in RUNS:
         if run_exists(run_name):

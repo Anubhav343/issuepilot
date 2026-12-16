@@ -1,3 +1,5 @@
+"""Tests for duplicate-pair building: edge resolution, clusters, query answers and split boundaries."""
+
 from ml.retrieval.pairs import (
     assign_split,
     build_queries,

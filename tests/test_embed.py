@@ -1,3 +1,5 @@
+"""Tests for the embedding helpers: text building, unit-length check, save and load, run folder names."""
+
 import numpy as np
 import pytest
 

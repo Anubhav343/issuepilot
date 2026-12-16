@@ -1,7 +1,7 @@
+"""Samples flagged duplicate pairs per score band from val and writes data/audit_sample.txt to judge by hand.
+Val only; the sample is seeded, so a rerun picks the same pairs.
 """
-Run from D:\\issuepilot with:  python -m ml.retrieval.audit_sample --run bge-stripped
-Writes data/audit_sample.txt: flagged pairs sampled by score band, to judge by hand.
-"""
+
 import argparse
 import random
 from pathlib import Path
@@ -39,7 +39,7 @@ def sample_per_band(items, per_band=PER_BAND, seed=SEED):
             by_band[index].append(item)
     chosen = {}
     for index, members in by_band.items():
-        members = sorted(members, key=lambda m: m["query"])
+        members = sorted(members, key=lambda m: m["query"])  # a fixed order makes the seeded sample reproducible
         chosen[index] = (len(members), rng.sample(members, min(per_band, len(members))))
     return chosen
 
