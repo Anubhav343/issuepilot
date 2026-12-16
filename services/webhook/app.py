@@ -58,7 +58,7 @@ def create_app(
             raise HTTPException(status_code=400, detail="missing delivery or event header")
 
         try:
-            payload = json.loads(body.replace(b"\\u0000", b""))  # Postgres JSONB cannot store NUL characters
+            payload = json.loads(body.replace(b"\\u0000", b""))  
         except ValueError:
             raise HTTPException(status_code=400, detail="body is not valid JSON")
         if not isinstance(payload, dict):

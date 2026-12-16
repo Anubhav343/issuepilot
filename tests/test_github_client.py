@@ -2,6 +2,7 @@
 No network is used; time is a fake clock and the signing key is a throwaway.
 """
 
+import json
 from datetime import datetime, timezone
 
 import httpx
@@ -28,6 +29,8 @@ class FakeGitHub:
         self.token_posts = 0
         self.token_status = 201
         self.api_statuses = []
+        self.write_statuses = []
+        self.writes = []
 
     def handle(self, request):
         self.requests.append(request)
@@ -51,6 +54,14 @@ class FakeGitHub:
             if status != 200:
                 return httpx.Response(status, json={"message": "bad credentials"})
             return httpx.Response(200, json={"repositories": [{"full_name": "owner/sandbox"}]})
+        if request.method == "POST" and path.endswith(("/comments", "/labels")):
+            status = self.write_statuses.pop(0) if self.write_statuses else None
+            if status:
+                return httpx.Response(status, json={"message": "rejected"})
+            self.writes.append(json.loads(request.content))
+            if path.endswith("/comments"):
+                return httpx.Response(201, json={"id": 123, "html_url": "https://github.com/owner/sandbox/issues/5#issuecomment-123"})
+            return httpx.Response(200, json=[{"name": "bug"}, {"name": "question"}])
         return httpx.Response(404)
 
 
@@ -144,3 +155,37 @@ def test_get_app_returns_the_app_record(app):
 def test_find_installation_id_reads_the_repo_installation(app, fake):
     assert app.find_installation_id("owner", "sandbox") == 99
     assert fake.requests[0].url.path == "/repos/owner/sandbox/installation"
+
+
+def test_post_comment_sends_the_body_and_returns_the_id_and_url(app, fake):
+    result = app.post_comment(7, "owner/sandbox", 5, "Possible duplicate of #3.")
+    request = fake.requests[-1]
+    assert (request.method, request.url.path) == ("POST", "/repos/owner/sandbox/issues/5/comments")
+    assert bearer(request) == "tok-7-1"
+    assert fake.writes == [{"body": "Possible duplicate of #3."}]
+    assert result == {"id": 123, "html_url": "https://github.com/owner/sandbox/issues/5#issuecomment-123"}
+
+
+def test_add_labels_sends_the_names_and_returns_the_issue_labels(app, fake):
+    assert app.add_labels(7, "owner/sandbox", 5, ["bug"]) == ["bug", "question"]
+    assert fake.requests[-1].url.path == "/repos/owner/sandbox/issues/5/labels"
+    assert fake.writes == [{"labels": ["bug"]}]
+
+
+@pytest.mark.parametrize("status", [404, 422])
+def test_a_rejected_write_raises_with_the_status(app, fake, status):
+    fake.write_statuses = [status]
+    with pytest.raises(GitHubError) as comment_error:
+        app.post_comment(7, "owner/sandbox", 5, "hi")
+    fake.write_statuses = [status]
+    with pytest.raises(GitHubError) as label_error:
+        app.add_labels(7, "owner/sandbox", 5, ["bug"])
+    assert comment_error.value.status_code == label_error.value.status_code == status
+    assert fake.writes == []
+
+
+def test_a_write_retries_once_after_a_401(app, fake):
+    fake.write_statuses = [401]
+    app.post_comment(7, "owner/sandbox", 5, "hi")
+    assert fake.token_posts == 2
+    assert fake.writes == [{"body": "hi"}]
