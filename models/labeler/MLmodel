@@ -1,0 +1,32 @@
+artifact_path: file:D:/issuepilot/mlruns/1/models/m-c9db9c2feace4125abfc3f9061e888a4/artifacts
+flavors:
+  python_function:
+    artifacts:
+      model:
+        path: artifacts/model_a.joblib
+        uri: artifacts/model_a.joblib
+    cloudpickle_version: 3.1.2
+    code: code
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.pyfunc.model
+    python_model: python_model.pkl
+    python_version: 3.12.10
+    streamable: false
+is_signature_from_type_hint: false
+mlflow_version: 3.17.1
+model_id: m-c9db9c2feace4125abfc3f9061e888a4
+model_size_bytes: 6602774
+model_uuid: m-c9db9c2feace4125abfc3f9061e888a4
+prompts: null
+run_id: e9cb15094c754caca609444e98b04a1c
+signature:
+  inputs: '[{"type": "string", "name": "title", "required": true}, {"type": "string",
+    "name": "body", "required": true}]'
+  outputs: '[{"type": "double", "name": "bug", "required": true}, {"type": "double",
+    "name": "feature", "required": true}, {"type": "double", "name": "question", "required":
+    true}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-12-03 14:36:35.616694'

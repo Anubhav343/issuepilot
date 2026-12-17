@@ -46,6 +46,10 @@ def create_app(
                 log.warning("queue unavailable; event %s stays received for the worker's sweep", event_id)
             return True
 
+    @app.get("/healthz")
+    def healthz() -> dict:
+        return {"status": "ok"}  # liveness only: no database or queue call, so a Redis outage cannot get a healthy receiver restarted
+
     @app.post("/webhooks/github")
     async def receive(request: Request) -> JSONResponse:
         body = await request.body()

@@ -1,0 +1,5 @@
+python-dotenv==1.2.4
+sqlalchemy==2.1.5
+psycopg[binary]==3.3.10
+pgvector==0.5.1
+redis==8.2.0
