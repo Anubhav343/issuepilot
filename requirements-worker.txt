@@ -1,0 +1,10 @@
+-r requirements-base.txt
+httpx==0.29.0
+PyJWT[crypto]==2.15.1
+mlflow==3.17.1
+numpy==2.5.4
+pandas==3.0.6
+scikit-learn==1.9.1
+joblib==1.6.0
+transformers==5.20.2
+sentence-transformers==6.3.0
