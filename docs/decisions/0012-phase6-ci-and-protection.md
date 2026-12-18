@@ -1,0 +1,25 @@
+# 0012 Phase 6.2: CI gates, image publishing and branch protection
+
+Result: every pull request runs three required jobs. `tests` runs the suite against real Postgres and Redis with a coverage floor; `model-gate` fails if the champion scores below Model A on a small committed fixture; `images` builds both images and, on a push to `main`, publishes them to GHCR tagged by commit SHA. On the 6.2 pull request all three passed. The ruleset on `main` requires a pull request and these three checks.
+
+1. **A CI bug found first.** The old test step ran `pytest | tee pytest.log`. GitHub Actions runs an unspecified shell as `bash -e {0}`, which has no `pipefail`, so the step took the exit code of `tee` and a failing test run would have passed. The step now starts with `set -o pipefail`. The earlier green runs of 16 December proved less than they appeared to.
+
+2. **Coverage floor.** `pytest-cov` measures `services/` only (`.coveragerc`, `source = services`). Measured coverage was 64% (723 of 1134 statements), so `fail_under = 63` leaves one point of room and still fails on a real drop. `ml/` sits at 39% and is not gated, because most of it is one-off training and evaluation scripts that are exercised by running them, not by tests. The report prints in the log (`--cov-report=term`, because `skip-covered` prints "N files skipped" and would trip the check that fails the job when any test is skipped) and `coverage.xml` is uploaded as an artifact.
+
+3. **Model-quality gate.** `ml/eval/gate.py` loads the champion from `models/labeler/`, the same folder the worker image contains, and scores it on `ml/eval/gate_data/fixture.jsonl`: 300 issues drawn from the validation split only, 100 per class, seed 42. `floor.json` holds Model A's macro-F1 on that exact fixture (0.7721), the fixture's SHA-256 and how both were made. The hash is taken over the parsed rows, so line endings cannot change it. The gate exits 1 if the hash differs, so the floor cannot silently drift from the data it was measured on, or if the champion's macro-F1 is below the floor by more than 1e-9. The builder `ml/eval/build_gate_fixture.py` refuses to overwrite an existing fixture. The test split is not used.
+
+4. **What the gate does and does not claim.** It is a regression tripwire: a champion that does worse than Model A on 300 validation issues cannot merge. It is not a test-set performance claim. Today the champion is Model A, so the gate passes at equality, and it has not yet been exercised by a better or worse model. Locally it was run once passing; the failing direction was checked by raising the floor.
+
+5. **Image publishing.** The `images` job needs `tests` and `model-gate`, so a failing gate blocks publishing. It builds both Dockerfile targets with Buildx and the GitHub Actions cache. On a pull request it builds without pushing; on a push to `main` it logs in to `ghcr.io` with the workflow's `GITHUB_TOKEN`, using job-level `packages: write` and `contents: read` only, so no stored secret is involved. `docker/metadata-action` produces the names `ghcr.io/anubhav343/issuepilot-api` and `...-worker`, lowercased automatically because the account name has a capital letter, with the tag `sha-<full 40-character commit SHA>`. There is no `latest` tag, so every running image can be traced to one commit.
+
+6. **Action versions.** Checked against the current release pages: `checkout` v7, `setup-python` v7, `upload-artifact` v7, `docker/setup-buildx-action` v4, `docker/login-action` v4, `docker/metadata-action` v6, `docker/build-push-action` v7. The pages the fetch tool returned were stored copies dated October to December 2026, so newer minor versions may exist. They are pinned to major tags, not commit SHAs.
+
+7. **Branch protection.** A GitHub ruleset on the default branch, active, with an empty bypass list so it applies to the owner too: restrict deletions, block force pushes, require a pull request (0 approvals, since there is one contributor and GitHub does not allow approving your own pull request), and require the status checks `tests`, `model-gate` and `images`. The ruleset lives in repository settings, not in the repository. The check names are only selectable after they have run once, so the first pull request had to run before protection could be turned on. From 6.2 on, all changes reach `main` through a branch and a pull request.
+
+8. **Limitations.**
+    - The gate passes at equality while the champion is Model A; its first real test is the first model that differs.
+    - Actions are pinned to major versions, so a retagged major could change CI behaviour.
+    - The `images` job does not scan the images or run a container; compose was checked by hand in 6.1.
+    - Branch protection cannot be tested from a file in the repository; it was confirmed from GitHub's settings.
+    - No deploy step exists. Publishing an image to GHCR does not run it anywhere.
+    - The first publish to GHCR happens on the first push to `main` after the ruleset; its result is recorded in the plan, not here.
