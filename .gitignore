@@ -11,3 +11,7 @@ mlruns/
 /issuepilot-data/
 /secrets/
 *.pem
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
