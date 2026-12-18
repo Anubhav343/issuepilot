@@ -1,5 +1,6 @@
 """Reads service settings from the environment, loading .env first for local runs.
-A missing variable fails loudly at first use instead of falling back to a default.
+A missing required variable fails loudly at first use instead of falling back to a default.
+The two model-folder settings are the only optional ones: unset means the registry and the model id are used.
 """
 
 import os
@@ -16,6 +17,10 @@ def require_env(name: str) -> str:
             f"Environment variable {name} is not set. "
         )
     return value
+
+
+def optional_env(name: str) -> str | None:
+    return os.environ.get(name) or None
 
 
 def database_url() -> str:
@@ -40,6 +45,14 @@ def github_app_private_key_path() -> str:
 
 def mlflow_tracking_uri() -> str:
     return require_env("MLFLOW_TRACKING_URI")
+
+
+def labeler_model_dir() -> str | None:
+    return optional_env("LABELER_MODEL_DIR")
+
+
+def embedder_model_dir() -> str | None:
+    return optional_env("EMBEDDER_MODEL_DIR")
 
 
 def redis_url() -> str:

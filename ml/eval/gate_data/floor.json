@@ -1,0 +1,9 @@
+{
+  "baseline": "issuepilot-labeler@baseline version 1",
+  "floor_macro_f1": 0.7720954657209186,
+  "fixture_sha256": "bfc7c0b427acfcd021f0b239fcca359f6fa24a8adbfebc8b934c76a09d028d2a",
+  "rows": 300,
+  "per_class": 100,
+  "seed": 42,
+  "source": "validation split"
+}
