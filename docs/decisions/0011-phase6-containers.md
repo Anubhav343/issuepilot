@@ -22,6 +22,6 @@ Result: `docker compose up --build` starts Postgres, Redis, the api and the work
     - The image is a snapshot of the champion. Moving the alias in a laptop registry changes nothing until the folder is exported, committed and the image rebuilt.
     - The worker healthcheck shows that Redis is reachable, not that the worker loop is alive; a heartbeat would be the stronger check.
     - MLflow warns that the model was saved with CloudPickle 3.1.2 and the image runs 3.1.3; the model loads and predicts, but the version is not pinned.
-    - A signed webhook sent through the containers was not run; only `/healthz` and the worker start-up were checked.
-    - CI builds nothing yet and has not run with the new requirement lists and the pinned Postgres tag; both come in 6.2.
+    - A signed webhook was sent through the containers and handled; the delivery was checked by hand and is not automated.
+    - CI built nothing in 6.1 and had not run with the new requirement lists and the pinned Postgres tag; 6.2 adds both (see 0012).
     - The stack runs only on this laptop, with the smee client forwarding events to it.
