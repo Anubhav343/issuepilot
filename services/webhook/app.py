@@ -9,6 +9,8 @@ from collections.abc import Callable
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
@@ -49,6 +51,32 @@ def create_app(
     @app.get("/healthz")
     def healthz() -> dict:
         return {"status": "ok"}  # liveness only: no database or queue call, so a Redis outage cannot get a healthy receiver restarted
+
+    def database_is_up() -> bool:
+        try:
+            with session_factory() as session:
+                session.execute(text("SELECT 1"))
+            return True
+        except SQLAlchemyError:
+            return False
+
+    def queue_is_up() -> bool:
+        try:
+            return bool(queue.client.ping())
+        except RedisError:
+            return False
+
+    @app.get("/readyz")
+    async def readyz() -> JSONResponse:
+        # readiness, unlike /healthz, may fail when a dependency is down: Kubernetes then stops sending traffic but does not restart the pod
+        failed = []
+        if not await run_in_threadpool(database_is_up):
+            failed.append("database")
+        if not await run_in_threadpool(queue_is_up):
+            failed.append("queue")
+        if failed:
+            return JSONResponse({"status": "not ready", "failed": failed}, status_code=503)  # names only, never error text
+        return JSONResponse({"status": "ready"})
 
     @app.post("/webhooks/github")
     async def receive(request: Request) -> JSONResponse:
