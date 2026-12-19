@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: issuepilot
+  labels:
+    app.kubernetes.io/name: worker
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: worker
+    spec:
+      securityContext:
+        fsGroup: 10001  
+      containers:
+        - name: worker
+          image: issuepilot-worker:local
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: issuepilot-config
+            - secretRef:
+                name: issuepilot-secrets
+          env:
+            - name: GITHUB_APP_PRIVATE_KEY_PATH
+              value: /run/secrets/github_app/key.pem
+          volumeMounts:
+            - name: github-app-key
+              mountPath: /run/secrets/github_app
+              readOnly: true
+          startupProbe:
+            exec:
+              command: ["python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_connect_timeout=3).ping()"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: ["python", "-c", "import os, redis; redis.Redis.from_url(os.environ['REDIS_URL'], socket_connect_timeout=3).ping()"]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: github-app-key
+          secret:
+            secretName: github-app-key
+            defaultMode: 0440

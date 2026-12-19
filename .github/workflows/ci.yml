@@ -103,8 +103,74 @@ jobs:
       - name: Score the champion on the fixture
         run: python -m ml.eval.gate
 
+  kind-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the api image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: api
+          load: true
+          tags: issuepilot-api:local
+          cache-from: type=gha,scope=api
+
+      - name: Build the worker image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: worker
+          load: true
+          tags: issuepilot-worker:local
+          cache-from: type=gha,scope=worker
+
+      - name: Create the kind cluster and load the images
+        run: |
+          kind version
+          kubectl version --client
+          kind create cluster --name issuepilot
+          kind load docker-image issuepilot-api:local issuepilot-worker:local --name issuepilot
+
+      - name: Write throwaway settings
+        run: |
+          openssl genrsa -out "$RUNNER_TEMP/app-key.pem" 2048
+          {
+            echo "POSTGRES_PASSWORD=ci-password"
+            echo "GITHUB_WEBHOOK_SECRET=ci-webhook-secret"
+            echo "GITHUB_APP_CLIENT_ID=ci-client-id"
+            echo "GITHUB_APP_PRIVATE_KEY_PATH=$RUNNER_TEMP/app-key.pem"
+          } > "$RUNNER_TEMP/ci.env"
+
+      - name: Deploy the manifests
+        env:
+          ENV_FILE: ${{ runner.temp }}/ci.env
+        run: bash scripts/kind_deploy.sh
+
+      - name: Smoke test through a port-forward
+        run: bash scripts/kind_smoke_test.sh
+
+      - name: Fail on restarts or out-of-memory kills
+        run: bash scripts/check_pods.sh
+
+      - name: Show cluster state after a failure
+        if: failure()
+        run: |
+          kubectl get pods -n issuepilot -o wide || true
+          kubectl describe pods -n issuepilot || true
+          kubectl get events -n issuepilot --sort-by=.lastTimestamp || true
+          for pod in $(kubectl get pods -n issuepilot -o name); do
+            echo "== $pod"
+            kubectl logs -n issuepilot "$pod" --all-containers --tail=100 || true
+          done
+
   images:
-    needs: [tests, model-gate]
+    needs: [tests, model-gate, kind-smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

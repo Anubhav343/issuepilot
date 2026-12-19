@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: issuepilot-config
+  namespace: issuepilot
+data:
+  REDIS_URL: redis://redis:6379/0
+  POSTGRES_USER: issuepilot
+  POSTGRES_DB: issuepilot
+  MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+  GITHUB_APP_CLIENT_ID: v23liB4lOBOSvp3674o
