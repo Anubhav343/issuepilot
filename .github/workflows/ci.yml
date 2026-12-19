@@ -158,6 +158,9 @@ jobs:
       - name: Fail on restarts or out-of-memory kills
         run: bash scripts/check_pods.sh
 
+      - name: Rolling update and rollback
+        run: bash scripts/rollout_demo.sh
+
       - name: Show cluster state after a failure
         if: failure()
         run: |
