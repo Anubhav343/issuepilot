@@ -1,5 +1,7 @@
 # 0015 Phase 7.3: Kubernetes smoke test in CI
 
+Result: the job passed on the 7.3 pull request, together with the other three, and `kind-smoke` is listed as a required check in the `main` ruleset.
+
 Design: a fourth job, `kind-smoke`, runs on every pull request and every push to `main`. It builds the api and worker images, creates a kind cluster, loads the images, applies the manifests with `scripts/kind_deploy.sh`, runs `scripts/kind_smoke_test.sh` and then `scripts/check_pods.sh`. The `images` job now needs `kind-smoke` as well as `tests` and `model-gate`, so no image is published from a commit whose manifests do not start.
 
 1. **Same scripts as the laptop.** CI sets `ENV_FILE` to a throwaway settings file and an RSA key made with `openssl genrsa`, and calls the same `kind_deploy.sh` and `create_secrets.sh` a developer runs. A manifest or script that works only on the laptop therefore fails here. The values are placeholders that exist only for the run; nothing real is available to the job.
