@@ -50,9 +50,9 @@ spec:
           resources:
             requests:
               cpu: 250m
-              memory: 768Mi
+              memory: 512Mi
             limits:
-              memory: 1536Mi
+              memory: 1Gi
       volumes:
         - name: github-app-key
           secret:
