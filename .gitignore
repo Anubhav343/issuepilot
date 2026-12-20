@@ -15,3 +15,5 @@ mlruns/
 .coverage.*
 coverage.xml
 htmlcov/
+/deploy/state/
+/deploy/secrets/
