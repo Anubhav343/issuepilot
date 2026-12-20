@@ -34,5 +34,6 @@ decision 0002), and a cleaned-input B is a follow-up
 
 **The index was far slower than exact search for the oldest issues (2026-12-11).** For one of the oldest issues (#946), the filtered index search took 2,437 ms against 19 ms exact, because the iterative scan walked past 2,239 newer neighbours. Across ages the index was slower only for the oldest 1% of the history. Not fixed: the bot searches for new issues, and historical batch jobs should use exact search (decision 0005).
 
+## Phase 7
 
-
+**The first resource limits were about three times too high (2026-12-19).** The worker's limit was guessed at 1536 Mi, the api's at 256 Mi and redis at 128 Mi. Reading each pod's cgroup at idle gave peaks of 502, 74 and 11 MiB. Fix: limits of roughly twice the idle peak, with Postgres left at its guess because it was measured on an empty database. Lesson: measure the idle figure first, and treat it as a floor, because worker memory under load was not measured.
