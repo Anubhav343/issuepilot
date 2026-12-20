@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepares a fresh Ubuntu 24.04 server: Docker with the Compose plugin, a swap file, and the application folders.
+# Prepares a fresh Ubuntu 24.04 server: Docker with the Compose plugin, the AWS CLI and boto3, a swap file, and the application folders.
 # Usage: sudo bash scripts/setup.sh        Preview without changing anything: DRY_RUN=1 bash scripts/setup.sh
 # Safe to run again: each step is skipped when it is already done.
 set -euo pipefail
@@ -37,6 +37,14 @@ fi
 # Starts Docker now and at every boot, which is what lets restart policies bring the stack back after a reboot.
 run systemctl enable --now docker
 run usermod -aG docker "$APP_USER"
+
+say "AWS CLI and boto3"
+if command -v aws >/dev/null 2>&1; then
+  echo "The AWS CLI is already installed"
+else
+  run snap install aws-cli --classic
+fi
+run apt-get install -y python3-boto3
 
 say "Swap (${SWAP_GB} GiB)"
 if [ "$DRY_RUN" != 1 ] && [ -n "$(swapon --show --noheadings)" ]; then

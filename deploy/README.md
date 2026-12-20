@@ -29,3 +29,7 @@ This redeploys the previous tag. It does not undo a database migration, because 
 ## Trying it on your own computer
 
 Stop the development stack first (`docker compose down`) because both use port 8000. Copy `deploy/.env.example` to `deploy/.env`, copy your GitHub App key to `deploy/secrets/github_app_key.pem`, then run `bash scripts/deploy.sh sha-<full SHA of a commit on main>`. The production stack uses its own volume, so it starts with an empty database.
+
+## On AWS
+
+The full procedure for an EC2 instance is in `docs/aws-runbook.md`. On the server, `scripts/load_secrets.sh` writes `deploy/.env` and the GitHub App key from SSM Parameter Store using the instance role, so no access keys are stored. `scripts/register_repo.sh` registers a repository in the database, which a new server needs before the bot acts on it. `scripts/backup_db.sh` uploads a compressed database dump to S3.
