@@ -1,6 +1,8 @@
 # 0017 Phase 7.5: production Compose, server setup and scripted deploy
 
-Design: `deploy/compose.prod.yaml` runs the stack from published images; `scripts/setup.sh` prepares an Ubuntu 24.04 server; `scripts/deploy.sh` deploys one tag, checks it and records it. None of it has run on a real server yet. `setup.sh` was checked with its dry-run mode and `deploy.sh` against a fake `docker`; the first real run is the local trial described in `deploy/README.md` and then the EC2 instance in 7.6.
+Result: the production Compose file and `scripts/deploy.sh` worked on the developer's computer against the published images. `setup.sh` has not run on a server.
+
+Design: `deploy/compose.prod.yaml` runs the stack from published images; `scripts/setup.sh` prepares an Ubuntu 24.04 server; `scripts/deploy.sh` deploys one tag, checks it and records it. `setup.sh` was checked with its dry-run mode and `deploy.sh` against a fake `docker`, and then both were tried locally as described in `deploy/README.md`; the first run on a server is the EC2 instance in 7.6.
 
 1. **Deploys are scripted and manual.** The plan asks for SSH from your own IP only and also for CI to deploy over SSH. GitHub's runners have changing addresses, so both cannot hold. The choice made on 2026-12-20 keeps SSH restricted: CI publishes images tagged `sha-<commit>` and a person runs `deploy.sh` over SSH. This is scripted deployment, not continuous deployment, and the resume should say so. CI deployment through AWS Systems Manager with an OIDC role is the way to add it later without opening SSH.
 
